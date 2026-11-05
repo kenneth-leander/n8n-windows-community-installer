@@ -21,7 +21,7 @@ var
   Root, AppData, RunLine, PathLine: String;
 begin
   if not GNodeOk then
-    Fail('Node.js 22 (or 20.19 or newer) is needed for this way, and it cannot be used here. ' + GlobalWhy(WhereSilent));
+    Fail('Node.js 22 is needed for this way, and it cannot be used here. ' + GlobalWhy(WhereSilent));
 
   Step('Installing n8n for this user account. This takes a few minutes and uses the internet.');
   Working(True);

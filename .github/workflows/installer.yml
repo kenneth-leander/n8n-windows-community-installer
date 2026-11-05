@@ -6,6 +6,7 @@ name: Installer
 #   (nothing ticked)  Only the build runs (about a minute). The installer is kept as a download on the page of the run.
 #   publish           Builds the finished installer with a clean version number and commits it to the branch that was
 #                     chosen, as n8n-Installer.exe next to SHA256SUMS.txt. This is how the .exe in the repository is made.
+#                     On main it also makes the GitHub release for that version, with its CHANGELOG section as notes.
 #   tests             Also runs the tests on Windows: the folder and the user-account ways for real (about 15 minutes
 #                     each) and every way, including Docker and Linux (WSL2), in test mode. Docker and WSL2 installs cannot
 #                     run on GitHub's computers (no Linux containers, no WSL2), so for those two the installer is run in
@@ -132,6 +133,23 @@ jobs:
           git add n8n-Installer.exe SHA256SUMS.txt
           git commit -m "Add n8n-Installer.exe, built by GitHub Actions from this branch (SHA-256 $hash)"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # On the main branch, the published installer also becomes a GitHub release (tag v<version>), with the
+      # matching CHANGELOG section as its notes. Publishing the same version again replaces the release's files.
+      - name: Make the GitHub release
+        if: ${{ github.ref_name == github.event.repository.default_branch }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -oP '#define AppVersion "\K[0-9]+\.[0-9]+\.[0-9]+' installer/n8n-installer.iss)
+          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "No CHANGELOG section for $version" >&2; exit 1; fi
+          if gh release view "v$version" > /dev/null 2>&1; then
+            gh release upload "v$version" n8n-Installer.exe SHA256SUMS.txt --clobber
+          else
+            gh release create "v$version" n8n-Installer.exe SHA256SUMS.txt --target "$(git rev-parse HEAD)" \
+              --title "n8n Windows Community Installer $version" --notes-file notes.md --latest
+          fi
 
   test-folder:
     name: Test "in a folder of its own" (Windows)

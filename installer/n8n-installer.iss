@@ -10,11 +10,11 @@
 ; ---------------------------------------------------------------------------
 
 #ifndef AppVersion
-  #define AppVersion "0.3.0-dev"
+  #define AppVersion "0.3.1-dev"
 #endif
 ; Numeric form for the file properties (digits and dots only).
 #ifndef AppVersionNumeric
-  #define AppVersionNumeric "0.3.0.0"
+  #define AppVersionNumeric "0.3.1.0"
 #endif
 
 #define AppName       "n8n"

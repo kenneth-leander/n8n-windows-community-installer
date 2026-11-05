@@ -3,7 +3,7 @@
 //
 // The distribution is one the user already has. Inside it this installer
 //   - looks around: default user, home folder, which Linux, which Node.js
-//   - adds Node.js 22 when there is none that n8n 2.x runs on (system packages as root,
+//   - adds Node.js 22 when it is not there yet (system packages as root,
 //     or nvm for a Node.js that nvm keeps in the user's own home folder)
 //   - runs  npm install -g n8n@2  (as root for a system-wide Node.js, as the user otherwise)
 // and on the Windows side it writes start-n8n.cmd and stop-n8n.cmd.
@@ -43,7 +43,7 @@ var
   GWslNpmPrefix: String;       // where npm puts global packages, or 'none'
   GWslN8nPath: String;         // an n8n that was there before this install, or 'none'
   GWslN8nVer: String;          // its version, or 'none'
-  GWslNodeOk: Boolean;         // Node.js 22, or 20.19 and newer in the 20 line (same rule as detect.iss)
+  GWslNodeOk: Boolean;         // Node.js 22 (same rule as detect.iss)
   GWslNodeBin: String;         // the folder with node in it
   GWslBinPath: String;         // folders that go first on the PATH: the one with node, and npm's own when that is another one
   GWslN8nExe: String;          // the n8n of this install, as the start script finds it, like /usr/bin/n8n
@@ -221,14 +221,13 @@ begin
   end;
 end;
 
-// The same rule as detect.iss: Node.js 22, or 20.19 and newer in the 20 line.
+// The same rule as detect.iss: Node.js 22.
 function WslNodeVersionOk(const Ver: String): Boolean;
 var
-  Major, Minor, Rest: String;
+  Major, Rest: String;
 begin
   SplitOnce(Ver, '.', Major, Rest);
-  SplitOnce(Rest, '.', Minor, Rest);
-  Result := (StrToIntDef(Major, 0) = 22) or ((StrToIntDef(Major, 0) = 20) and (StrToIntDef(Minor, 0) >= 19));
+  Result := StrToIntDef(Major, 0) = 22;
 end;
 
 // True when the wizard knows this distribution runs on WSL 1.
@@ -572,8 +571,8 @@ begin
   if GWslNodeVer = 'none' then
     Result := 'Node.js is not installed inside ' + GWslDistro + '.'
   else
-    Result := GWslDistro + ' has Node.js ' + GWslNodeVer + ', which n8n 2.x does not run on.';
-  Result := Result + ' n8n 2.x needs Node.js ' + PrivateNodeLine + ', or Node.js 20.19 or newer in the 20 line.';
+    Result := GWslDistro + ' has Node.js ' + GWslNodeVer + '.';
+  Result := Result + ' This way needs Node.js ' + PrivateNodeLine + '.';
 end;
 
 // The commands that add Node.js 22 from the system packages (run as root). Empty for an unknown family.
@@ -810,7 +809,7 @@ begin
       Fail('Node.js ' + PrivateNodeLine + ' was added, but ' + GWslDistro + ' still cannot find a Node.js.' + #13#10#13#10 +
         'Open ' + GWslDistro + ' (type  wsl -d ' + GWslDistro + '  in a terminal), check that  node -v  works, then run this installer again.')
     else
-      Fail('Node.js ' + PrivateNodeLine + ' was added, but ' + GWslDistro + ' still uses Node.js ' + GWslNodeVer + ', which n8n 2.x does not run on.' + #13#10#13#10 +
+      Fail('Node.js ' + PrivateNodeLine + ' was added, but ' + GWslDistro + ' still uses Node.js ' + GWslNodeVer + ', not Node.js ' + PrivateNodeLine + '.' + #13#10#13#10 +
         'Another Node.js is probably found before the new one. Remove the other one, or make Node.js ' + PrivateNodeLine +
         ' the one that is used, then run this installer again.');
   end;
@@ -951,8 +950,8 @@ end;
 function WslReadyNote(const Space, NewLine: String): String;
 begin
   Result := 'Inside ' + Cfg.WslDistro + ' this installer will:' + NewLine +
-    Space + '- add Node.js ' + PrivateNodeLine + ' if there is no Node.js that n8n 2.x runs on (with nvm when your Node.js comes from nvm, otherwise system-wide with root rights; this uses the internet)' + NewLine +
-    Space + '- install the newest n8n 2.x. An n8n that is already there is replaced; your workflows and settings are kept' + NewLine;
+    Space + '- add Node.js ' + PrivateNodeLine + ' if it is not there yet (with nvm when your Node.js comes from nvm, otherwise system-wide with root rights; this uses the internet)' + NewLine +
+    Space + '- install n8n 2.x, the newest release that runs on the Node.js there. An n8n that is already there is replaced; your workflows and settings are kept' + NewLine;
   if WslDistroIsV1(Cfg.WslDistro) then
     Result := Result + Space + '- Note: ' + Cfg.WslDistro + ' runs on WSL 1, which is slow and often fails with n8n' + NewLine;
 end;
@@ -1033,7 +1032,7 @@ begin
 
   if GWslN8nPath <> 'none' then
     LogLine('n8n ' + GWslN8nVer + ' is already installed inside ' + GWslDistro + ' (' + GWslN8nPath + '). ' +
-      'It is replaced by the newest n8n 2.x. Your workflows and settings are kept.');
+      'It is replaced by n8n 2.x, the newest release that runs on the Node.js there. Your workflows and settings are kept.');
 
   WslInstallN8n;
 

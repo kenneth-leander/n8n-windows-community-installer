@@ -7,6 +7,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-11-05
+
+### Fixed
+
+- Uninstalling one "Windows, for this user account" install no longer removes n8n, or offers to delete the workflows and settings, while another install of that kind still uses them. All such installs share one n8n and one data folder.
+- The Linux (WSL2) screens no longer promise "the newest n8n 2.x". They now say what is installed: the newest n8n 2.x that runs on the Node.js there (on Node.js 22 that is 2.35.7).
+- The README now says that n8n 3.0 is out as an early test version only; the stable n8n is still 2.x.
+
+### Changed
+
+- The "Windows, for this user account" and Linux (WSL2) ways now need Node.js 22. Node.js 20 is no longer accepted: it is end of life, and on it npm installs n8n 2.8.4 from February 2026. In Linux (WSL2) the installer adds Node.js 22 itself; on Windows, the "in a folder of its own" way brings its own Node.js 22.
+- When Docker Hub cannot be reached, the Docker way now falls back to n8n 2.46.6 (was 2.42.5).
+
 ## [0.3.0] - 2026-10-09
 
 ### Added

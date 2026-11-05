@@ -21,7 +21,7 @@ const
   DockerImage       = 'docker.n8n.io/n8nio/n8n';
   // Used only when Docker Hub cannot be asked which 2.x release is the newest stable one.
   // Bump it with each release of this installer.
-  DockerFallbackTag = '2.42.5';
+  DockerFallbackTag = '2.46.6';
 
   // Docker image choices on the Docker page.
   ChannelStable2 = 0;

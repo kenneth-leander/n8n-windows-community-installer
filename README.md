@@ -7,7 +7,7 @@
 > **Windows Defender warning:** In October 2026 Defender briefly flagged `n8n-Installer.exe` as "Trojan:Win32/Ulthar.A!ml". This was a false alarm, and Microsoft has since withdrawn it. If Defender still warns you, update it (Windows Security, then Virus & threat protection, then Protection updates) and download again. To check that your download is genuine, see [Want to make sure the download is genuine?](#install-n8n-on-windows-in-4-steps) below.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.1-blue.svg)](CHANGELOG.md)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows)
 
 > This is an **unofficial** community project. It is not made by, endorsed by or connected to n8n GmbH. For n8n itself, see [n8n.io](https://n8n.io), the [n8n docs](https://docs.n8n.io) and the [n8n community forum](https://community.n8n.io). For problems with this installer, [open an issue here](https://github.com/kenneth-leander/n8n-windows-community-installer/issues).
@@ -57,7 +57,7 @@ Choose **Custom** instead of Express to pick one of four ways to run n8n, and to
 | :--- | :--- | :--- | :--- |
 | **Docker** | Most people who already use Docker. The only way that will run n8n 3.0. | [Docker Desktop](https://www.docker.com/products/docker-desktop/), running | newest n8n 2.x, or the n8n 3 preview |
 | **Windows, in a folder of its own** | Beginners. Simplest, nothing else to install. | Nothing | n8n 2.x |
-| **Windows, for this user account** | People who already have Node.js and want the `n8n` command everywhere. | Node.js 22 (or 20.19 and newer 20.x) | n8n 2.x |
+| **Windows, for this user account** | People who already have Node.js and want the `n8n` command everywhere. | Node.js 22 | n8n 2.x |
 | **Linux inside Windows (WSL2)** | People who already use WSL2 and Ubuntu. | WSL2 with a Linux such as Ubuntu | n8n 2.x |
 
 **Not sure?** Pick **Docker** if you have Docker Desktop, otherwise **Windows, in a folder of its own**.
@@ -68,7 +68,7 @@ You can have several n8n installs side by side, each in its own folder and on it
 
 ### About n8n 3.0
 
-n8n 3.0 (October 2026) runs only with Docker; n8n no longer supports installing it with Node.js and npm ([n8n's announcement](https://docs.n8n.io/changelog/v30-breaking-changes)). So:
+n8n 3.0 runs only with Docker; n8n no longer supports installing it with Node.js and npm ([n8n's announcement](https://docs.n8n.io/changelog/v30-breaking-changes)). Since late October 2026 it is out as an early test version (n8n calls it "early access"); the stable n8n is still 2.x. So:
 
 - the **Docker** way can install n8n 2.x or n8n 3,
 - the other three ways stay on **n8n 2.x**, which keeps working.

@@ -64,11 +64,11 @@ The installer does not set up WSL or a Linux distribution. It uses one you alrea
 in a terminal sets one up). Inside it, it:
 
 * looks around: the default Linux user, its home folder, which Linux it is, and which Node.js is there
-* adds Node.js 22 when there is no Node.js that n8n 2.x runs on (Node.js 22, or 20.19 and newer in the 20 line):
+* adds Node.js 22 when it is not there yet:
   from the system packages as root (Debian and Ubuntu, Fedora and Red Hat, Arch, openSUSE), or with nvm when the
   Node.js belongs to a user and is managed by nvm. On any other Linux (Alpine, for example) it stops and says what
   to install by hand
-* installs the newest n8n 2.x with `npm install -g`: as root when Node.js is installed for the whole system, as the
+* installs n8n 2.x (the newest release that runs on the Node.js there) with `npm install -g`: as root when Node.js is installed for the whole system, as the
   user when Node.js lives in the user's home folder
 * writes `start-n8n.cmd` and `stop-n8n.cmd` in the install folder, because closing the window that started n8n does
   not always stop it inside Linux

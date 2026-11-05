@@ -129,11 +129,11 @@ begin
   end
   else if Cfg.Method = MethodWsl then
   begin
-    // An n8n that is already inside the distribution is replaced by the newest 2.x (its data is kept).
+    // An n8n that is already inside the distribution is replaced by n8n 2.x (its data is kept).
     Existing := WslExistingN8nText;
     if (Existing <> '') and not FileExists(CutBackslash(WizardDirValue) + '\n8n-installer.ini') then
       Result := AskYesNo('n8n ' + Existing + ' is already installed inside ' + Cfg.WslDistro + '.' + #13#10#13#10 +
-        'Continuing replaces it with the newest n8n 2.x. Your workflows and settings are kept. Replace it?', False);
+        'Continuing replaces it with n8n 2.x, the newest release that runs on the Node.js there. Your workflows and settings are kept. Replace it?', False);
     if not Result then Exit;
     Need := 2000;
   end

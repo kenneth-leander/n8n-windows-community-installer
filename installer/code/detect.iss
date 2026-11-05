@@ -125,7 +125,7 @@ begin
     SplitOnce(V, '.', Minor, V);
     GNodeMajor := StrToIntDef(Major, 0);
     GNodeMinor := StrToIntDef(Minor, 0);
-    GNodeOk := (GNodeMajor = 22) or ((GNodeMajor = 20) and (GNodeMinor >= 19));
+    GNodeOk := GNodeMajor = 22;
     GNpmVersion := '10.9.2';
     Exit;
   end;
@@ -153,8 +153,9 @@ begin
     GNodeMinor := StrToIntDef(Minor, 0);
     if GNodeMajor > 0 then
       GNodeVersion := Major + '.' + Minor + '.' + V;
-    // n8n 2.x runs on Node.js 20.19+ and 22. This installer settled on 22 LTS, see settings.iss.
-    GNodeOk := (GNodeMajor = 22) or ((GNodeMajor = 20) and (GNodeMinor >= 19));
+    // Only Node.js 22, the line this installer settled on (see settings.iss). Node.js 20 is end of life, and n8n
+    // stopped supporting it in 2.9.0, so npm would install an old n8n there.
+    GNodeOk := GNodeMajor = 22;
     if GNodeVersion = '' then
       GNodeDetail := 'It printed "' + StartOf(FirstNonEmpty(Lines), 100) + '" instead of a version number.';
   end;

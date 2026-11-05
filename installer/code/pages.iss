@@ -371,7 +371,7 @@ begin
   if GNodeOk then Exit;
   if GNodeVersion <> '' then
   begin
-    Why := 'Your Node.js (' + GNodeVersion + ') is not one that n8n 2.x is tested with here.';
+    Why := 'Your Node.js is version ' + GNodeVersion + ', and this way needs Node.js 22.';
     Help := UseFolderInstead(Where);
   end
   else if GNodeDetail <> '' then
@@ -812,7 +812,7 @@ begin
   CbxDockerVersion.ItemIndex := ChannelStable2;
   Top := Below(CbxDockerVersion, 6);
 
-  L := NewText(PageDocker, 'Or type an exact version (optional), for example 2.42.5', 0, Top, False);
+  L := NewText(PageDocker, 'Or type an exact version (optional), for example 2.46.6', 0, Top, False);
   EdDockerTag := NewEdit(PageDocker, '', 0, Below(L, 4), 160);
   Top := Below(EdDockerTag, 14);
 
