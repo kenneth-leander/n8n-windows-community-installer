@@ -1,1 +1,1 @@
-29fc69a596c65ba90d14469c2d7f343f865283ffd7d8adbc811b7a3dad98cbfa  n8n-Installer.exe
+63887cddfdb84b1afd7280680a1c6d631d25af2503e36735c239c6b4e6b2f109  n8n-Installer.exe
