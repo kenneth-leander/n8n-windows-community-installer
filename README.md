@@ -1,5 +1,7 @@
 # n8n Windows Community Installer
 
+0.3.2 will include a better installer, and a more smooth experience is being tested and released shortly.
+
 **Install n8n on Windows 10 or Windows 11 in a few clicks.** A free, open-source setup program for running n8n, the workflow automation tool, on your own PC. No command line, no administrator rights, and a normal uninstaller.
 
 [![Download](https://img.shields.io/badge/Download-n8n--Installer.exe-2ea44f?style=for-the-badge&logo=windows)](https://github.com/kenneth-leander/n8n-windows-community-installer/raw/main/n8n-Installer.exe)
