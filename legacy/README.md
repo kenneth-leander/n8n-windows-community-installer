@@ -1,8 +1,8 @@
 # n8n Windows Community Installer (old batch installer)
 
-> **This is the old installer, and it is no longer maintained.** It is kept here for anyone who still uses it. The current installer is a normal Windows program, [`n8n-Installer.exe`](../n8n-Installer.exe), described in the [main README](../README.md).
+> **This is the old installer, and it is no longer maintained.** It is kept here for anyone who still uses it. The current installer is a normal Windows program, [`n8n-Windows-Community-Installer.exe`](../n8n-Windows-Community-Installer.exe), described in the [main README](../README.md).
 >
-> The old installer has no limit on the n8n version. Its npm ways (options 1, 2 and 4) always install the newest n8n, and from n8n 3.0 on n8n GmbH supports only Docker for self-hosting. Docker (option 3) is not affected. The new installer keeps the npm ways on n8n 2.x.
+> The old installer has no limit on the n8n version. Its npm install options (1, 2 and 4) always install the latest version of n8n, but n8n GmbH supports n8n v3 with Docker only. Docker (option 3) is not affected. The npm install options of the current installer install n8n v2.
 
 An unofficial, community-created installation wizard for [n8n](https://n8n.io) on Windows systems.
 
@@ -592,7 +592,7 @@ Prefer to do it by hand? The exact commands for your installation, already fille
 
 ### A proper installer program: done
 
-The plan for a proper Windows installer in place of this batch file has been carried out. [`n8n-Installer.exe`](../n8n-Installer.exe) is a normal Windows setup program with a wizard, Start menu entries, an entry in *Apps & features* and an uninstaller that keeps your workflows. See the [main README](../README.md). This batch installer will not get new features.
+The plan for a proper Windows installer in place of this batch file has been carried out. [`n8n-Windows-Community-Installer.exe`](../n8n-Windows-Community-Installer.exe) is a normal Windows setup program with a wizard, Start menu entries, an entry in *Apps & features* and an uninstaller that keeps your workflows. See the [main README](../README.md). This batch installer will not get new features.
 
 ## Contributing
 
