@@ -1,56 +1,68 @@
 @echo off
 rem ---------------------------------------------------------------------------
-rem  Starts n8n inside the Linux distribution "@@DISTRO@@" (WSL2).
-rem  Edit the settings below with Notepad, save, and start n8n again.
+rem  Starts n8n in WSL2 (Linux distribution "@@DISTRO_QUOTED@@").
+rem  The settings are stored in n8n-env.cmd in this folder.
 rem  Created by the n8n Windows Community Installer (unofficial).
 rem ---------------------------------------------------------------------------
 setlocal
 chcp 65001 >nul 2>&1
-title n8n (Linux: @@DISTRO@@)
+title n8n (WSL2: @@DISTRO_ECHO@@)
 
-rem The port n8n answers on. n8n also uses the next port up, for its task runner.
-set "N8N_PORT=@@PORT@@"
+rem Windows shows 32-bit programs a different System32 folder, which does not contain wsl.exe. If one of them started this script,
+rem the 64-bit folder is available as Sysnative.
+set "N8N_SYSTEM=%SystemRoot%\System32"
+if exist "%SystemRoot%\Sysnative\cmd.exe" set "N8N_SYSTEM=%SystemRoot%\Sysnative"
 
-rem Optional settings. To turn one on, remove "rem" at the start of its line.
-rem Each one must end with a semicolon, and must not contain a double quote.
-set "N8N_EXTRA="
-rem set "N8N_EXTRA=%N8N_EXTRA%export EXECUTIONS_DATA_PRUNE=true; "
-rem set "N8N_EXTRA=%N8N_EXTRA%export EXECUTIONS_DATA_MAX_AGE=168; "
-rem set "N8N_EXTRA=%N8N_EXTRA%export WEBHOOK_URL=https://n8n.example.com/; "
-rem Needed only when you open n8n from another device over plain http (see README.txt):
-rem set "N8N_EXTRA=%N8N_EXTRA%export N8N_SECURE_COOKIE=false; "
-
-rem The address n8n listens on inside Linux. 0.0.0.0 is what lets Windows open n8n at http://localhost, and the
-rem virtual machine of WSL2 sits behind Windows, so other devices cannot reach it (see README.txt).
-rem It must be an IPv4 address: with the default of n8n (IPv6) Windows can only open http://[::1]:%N8N_PORT%.
-set "N8N_LISTEN=@@WSL_LISTEN@@"
-
+rem "call" parses its line twice, which breaks folder names that contain a percent sign or a caret. No folder name is passed to it.
+rem The lines below use the current folder: after "cd", the script path is not reliable if the script was started with quotation marks.
+cd /d "%~dp0"
+call .\n8n-env.cmd
+rem Default port if the line was removed from n8n-env.cmd.
+if not defined N8N_PORT set "N8N_PORT=@@PORT@@"
 set /a N8N_BROKER_PORT=%N8N_PORT%+1
+if defined GENERIC_TIMEZONE set "N8N_EXTRA=export GENERIC_TIMEZONE=%GENERIC_TIMEZONE%; %N8N_EXTRA%"
+if not defined N8N_UNVERIFIED_PACKAGES_ENABLED set "N8N_UNVERIFIED_PACKAGES_ENABLED=true"
 
 echo.
-echo   Starting n8n inside Linux (@@DISTRO@@)...
+echo   Starting n8n in WSL2 (@@DISTRO_ECHO@@)...
 echo   Address: http://localhost:%N8N_PORT%
-echo   It opens in your browser as soon as it is ready. The first start takes a minute.
-echo   Press Ctrl+C in this window, or use "Stop n8n" in the Start menu, to stop n8n.
+echo   The web browser opens when n8n is ready. The first start can take a minute.
+echo   To stop n8n, press Ctrl+C or select Stop n8n in the Start menu.
 echo.
-rem The browser helper shares this window with n8n, so it must not be started hidden: that would hide this window.
-if not defined N8N_NO_BROWSER start "" /b "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0support\wait-n8n.ps1" -Url "http://localhost:%N8N_PORT%" -Open
+rem Opens the web browser when n8n is ready and checks for updates. It shares this window with n8n and must not be started
+rem hidden, which would hide this window. Setup skips it when it verifies that n8n starts.
+set "N8N_OPEN=-Open"
+if defined N8N_NO_BROWSER set "N8N_OPEN="
+if not defined N8N_NO_HELPER start "" /b "%N8N_SYSTEM%\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%CD%\support\wait-n8n.ps1" -Url "http://localhost:%N8N_PORT%" -CheckUpdates "%CD%\." %N8N_OPEN%
 
-rem N8N_USER_FOLDER is the home folder; n8n adds the ".n8n" folder inside it by itself.
-"%SystemRoot%\System32\wsl.exe" -d @@DISTRO@@ --exec sh -c "PATH=@@WSL_PATH@@; export PATH; cd @@WSL_HOME@@; export N8N_USER_FOLDER=@@WSL_HOME@@; export N8N_PORT=%N8N_PORT%; export N8N_RUNNERS_BROKER_PORT=%N8N_BROKER_PORT%; export N8N_PROTOCOL=http; export N8N_HOST=localhost; export N8N_LISTEN_ADDRESS=%N8N_LISTEN%; export N8N_UNVERIFIED_PACKAGES_ENABLED=true; @@WSL_COOKIE@@ %N8N_EXTRA% exec n8n start"
+rem N8N_USER_FOLDER is the home folder. n8n creates the folder .n8n in it.
+rem N8N_EXTRA comes last, so that its settings take precedence.
+"%N8N_SYSTEM%\wsl.exe" @@WSL_ARG@@ --exec sh -c "PATH=@@WSL_PATH@@; export PATH; cd @@WSL_HOME@@; export N8N_USER_FOLDER=@@WSL_HOME@@; export N8N_PORT=%N8N_PORT%; export N8N_RUNNERS_BROKER_PORT=%N8N_BROKER_PORT%; export N8N_PROTOCOL=http; export N8N_HOST=localhost; export N8N_LISTEN_ADDRESS=%N8N_LISTEN%; export N8N_UNVERIFIED_PACKAGES_ENABLED=%N8N_UNVERIFIED_PACKAGES_ENABLED%; export N8N_VERSION_NOTIFICATIONS_INFO_URL=@@UPDATE_URL@@; @@WSL_COOKIE@@ %N8N_EXTRA% exec n8n start"
 set "N8N_RC=%errorlevel%"
 
-rem 0 is a normal stop. Linux reports a stop by Ctrl+C as 130 and a stop by "Stop n8n" as 143 (128 plus the signal number).
+rem Exit codes: 0 = normal exit, 130 = stopped with Ctrl+C, 143 = stopped with "Stop n8n" (128 plus the signal number).
 set "N8N_WAS_STOPPED="
 if "%N8N_RC%"=="0" set "N8N_WAS_STOPPED=1"
 if "%N8N_RC%"=="130" set "N8N_WAS_STOPPED=1"
 if "%N8N_RC%"=="143" set "N8N_WAS_STOPPED=1"
 
+rem After an error: checks whether the distribution is installed. Windows lists the WSL distributions in the registry.
+set "N8N_FOUND="
+if not defined N8N_WAS_STOPPED @@WSL_FIND@@
+
 echo.
-echo   n8n has stopped.
-if not defined N8N_WAS_STOPPED (
-    echo   If you did not close it yourself, the lines above tell you why.
-    echo   If they say that the distribution "@@DISTRO@@" was not found, it is no longer in WSL.
+if defined N8N_WAS_STOPPED (
+    echo   n8n has stopped.
+) else if not exist "%N8N_SYSTEM%\wsl.exe" (
+    echo   n8n could not be started. WSL2 is not installed.
+    echo   To install n8n again, run the installer.
+    echo   Error: "%N8N_SYSTEM%\wsl.exe" was not found.
+) else if not defined N8N_FOUND (
+    echo   n8n could not be started. The Linux distribution "@@DISTRO_QUOTED@@" is not installed in WSL2.
+    echo   To install n8n again, run the installer.
+) else (
+    echo   n8n has stopped.
+    echo   Exit code: %N8N_RC%. If this was unexpected, see the messages above.
 )
 echo.
 if not defined N8N_NO_PAUSE pause

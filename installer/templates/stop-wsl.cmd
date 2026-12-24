@@ -1,25 +1,28 @@
 @echo off
-setlocal
+setlocal@@CODE_PAGE@@
 title Stop n8n
+rem Windows shows 32-bit programs a different System32 folder, which does not contain wsl.exe. If one of them started this script,
+rem the 64-bit folder is available as Sysnative.
+set "N8N_SYSTEM=%SystemRoot%\System32"
+if exist "%SystemRoot%\Sysnative\cmd.exe" set "N8N_SYSTEM=%SystemRoot%\Sysnative"
 echo.
-echo   Stopping n8n inside Linux (@@DISTRO@@)...
-rem Only the n8n of this install is stopped: its full path is part of the search text.
-rem The dot stands for the space in "n8n start". The shell is replaced by pkill (exec), so
-rem it cannot find itself; "sh" also tells us when pkill is missing (code 127).
-"%SystemRoot%\System32\wsl.exe" -d @@DISTRO@@ --exec sh -c "exec pkill -f @@WSL_N8N@@.start"
+echo   Stopping n8n in WSL2 (@@DISTRO_ECHO@@). Waiting up to @@STOP_SECONDS@@ seconds for running workflows...
+rem Stops the n8n of this installation and waits for it. Other instances of n8n in the same distribution are not affected.
+rem Exit codes: 0 = n8n was stopped, 3 = n8n was not running, 4 = n8n was terminated after the time limit.
+"%N8N_SYSTEM%\wsl.exe" @@WSL_ARG@@ --exec sh -c "@@WSL_STOP@@"
 set "N8N_RC=%errorlevel%"
 echo.
 if "%N8N_RC%"=="0" (
-    echo   n8n was told to stop. It needs a few seconds to close.
-    echo   Your workflows are kept inside @@DISTRO@@, in @@WSL_DATA@@
-) else if "%N8N_RC%"=="1" (
-    echo   n8n was not running.
-) else if "%N8N_RC%"=="127" (
-    echo   The program pkill was not found inside @@DISTRO@@, so n8n cannot be stopped from here.
-    echo   Close the window that runs n8n, or press Ctrl+C in it.
+    echo   n8n was stopped.
+    echo   Workflows and credentials are stored in @@KEPT_IN@@.
+) else if "%N8N_RC%"=="3" (
+    echo   n8n is not running.
+) else if "%N8N_RC%"=="4" (
+    echo   n8n did not stop within @@STOP_SECONDS@@ seconds and was terminated.
+    echo   Workflows and credentials are stored in @@KEPT_IN@@.
 ) else (
-    echo   Could not reach @@DISTRO@@ ^(code %N8N_RC%^).
-    echo   If n8n is running, close the window that runs it.
+    echo   The connection to @@DISTRO_ECHO@@ failed ^(exit code %N8N_RC%^).
+    echo   If n8n is running, press Ctrl+C in the n8n window.
 )
 echo.
 if not defined N8N_NO_PAUSE pause

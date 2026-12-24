@@ -1,18 +1,35 @@
-STARTING AND STOPPING n8n
+START AND STOP
 ----------------------------------------------------------------
-To start:  open "Start n8n" from the Start menu (or the desktop shortcut), or
-           double-click  start-n8n.cmd  in the install folder.
-           A window opens and your browser follows when n8n is ready.
-           The first start can take a minute.
-To stop:   close that window, or press Ctrl+C in it.
+   Start   "Start n8n" in the Start menu or on the desktop, or start-n8n.cmd in
+           the installation folder. The web browser opens when n8n is ready. The
+           first start can take a minute.
+   Stop    Press Ctrl+C in the n8n window. n8n completes running workflows
+           first, which can take 30 seconds. If "Terminate batch job (Y/N)?" is
+           displayed, press Y, then Enter.
 
-If your browser does not open by itself, go to   @@URL@@
+If the web browser does not open, go to @@URL@@
 
-CHANGING SETTINGS
+
+SETTINGS
 ----------------------------------------------------------------
-The settings (port, who can connect, and a few optional extras) are in:
+"n8n settings" in the Start menu opens this file in Notepad:
 
    @@APP_DIR@@\n8n-env.cmd
 
-Open it in Notepad, change a line, save it, and start n8n again.
-n8n uses the port you chose and also the one after it (for its task runner).
+The file contains the port, network access, time zone and optional settings.
+Start n8n again after changing the file. Updates preserve all changes. n8n uses
+the specified port and the next one (task runner).
+
+GENERIC_TIMEZONE specifies the time zone for scheduled workflows. If the line is
+missing or starts with "rem", n8n uses its default, America/New_York. Line for
+the time zone of this computer:
+
+   set "GENERIC_TIMEZONE=@@TZ@@"
+
+
+FILES
+----------------------------------------------------------------
+Workflows can read and write files in this folder ("n8n files" in the Start
+menu):
+
+   @@FILES_FOLDER@@

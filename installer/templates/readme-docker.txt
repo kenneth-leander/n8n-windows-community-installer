@@ -1,15 +1,45 @@
-STARTING AND STOPPING n8n
+START AND STOP
 ----------------------------------------------------------------
-n8n runs in a Docker container called "@@DOCKER_NAME@@". It starts again by
-itself whenever Docker Desktop starts.
+n8n runs in the Docker container "@@DOCKER_NAME@@".
+@@DOCKER_RESTART@@
 
-To start:  "Start n8n" in the Start menu (Docker Desktop must be running),
-           or in a terminal:  docker start @@DOCKER_NAME@@
-To stop:   "Stop n8n" in the Start menu, or:  docker stop @@DOCKER_NAME@@
-Logs:      docker logs -f @@DOCKER_NAME@@
+   Start   "Start n8n" in the Start menu. Starts Docker Desktop if required.
+   Stop    "Stop n8n" in the Start menu.
 
-You can also manage the container in the Docker Desktop window.
+Commands (Command Prompt):
 
-The n8n image used:    @@IMAGE@@
-Time zone:             @@TZ@@
-Data volume:           @@DOCKER_VOLUME@@
+   cd /d "@@APP_DIR@@"
+
+   Start           docker compose up -d
+   Stop            docker compose stop
+   Logs            docker compose logs -f
+   n8n commands    docker compose exec n8n n8n --help
+
+
+SETTINGS
+----------------------------------------------------------------
+"n8n settings" in the Start menu opens the file .env in Notepad. Run Start n8n
+after changing the file.
+
+compose.yml defines the containers and is replaced by updates. For custom
+changes, create compose.override.yml in the same folder. Docker Compose merges
+both files, and updates do not change compose.override.yml.
+
+
+CODE NODES
+----------------------------------------------------------------
+@@DOCKER_CODE@@
+
+
+FILES AND LOCAL SERVICES
+----------------------------------------------------------------
+@@DOCKER_FILES@@
+
+In Docker, localhost refers to the n8n container. To access a service on this
+computer, for example a local AI model or a database, use host.docker.internal
+instead of localhost. Other Docker containers are accessible in the same way at
+their published ports.
+
+   n8n image       @@IMAGE@@
+   Time zone       @@TZ@@
+   Data location   @@DATA_PLACE@@

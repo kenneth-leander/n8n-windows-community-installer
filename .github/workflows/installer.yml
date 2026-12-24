@@ -5,19 +5,20 @@ name: Installer
 #
 #   (nothing ticked)  Only the build runs (about a minute). The installer is kept as a download on the page of the run.
 #   publish           Builds the finished installer with a clean version number and commits it to the branch that was
-#                     chosen, as n8n-Installer.exe next to SHA256SUMS.txt. This is how the .exe in the repository is made.
+#                     chosen, as n8n-Windows-Community-Installer.exe next to SHA256SUMS.txt. This is how the .exe in the
+#                     repository is made.
 #                     On main it also makes the GitHub release for that version, with its CHANGELOG section as notes.
-#   tests             Also runs the tests on Windows: the folder and the user-account ways for real (about 15 minutes
-#                     each) and every way, including Docker and Linux (WSL2), in test mode. Docker and WSL2 installs cannot
-#                     run on GitHub's computers (no Linux containers, no WSL2), so for those two the installer is run in
-#                     test mode (/DRYRUN) to check which commands it would run; the real thing is tested by hand: see
-#                     installer/README.md.
+#   tests             Also runs the tests on Windows: the npm folder install and the npm global install for real (about
+#                     15 minutes each) and every install option, including Docker and WSL2, in test mode. Docker and WSL2
+#                     installs cannot run on GitHub's computers (no Linux containers, no WSL2), so for those two the
+#                     installer is run in test mode (/DRYRUN) to check which commands it would run; the real thing is
+#                     tested by hand: see installer/README.md.
 
 on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Put the finished installer into the repository as n8n-Installer.exe'
+        description: 'Put the finished installer into the repository as n8n-Windows-Community-Installer.exe'
         type: boolean
         default: false
       tests:
@@ -57,13 +58,14 @@ jobs:
               Write-Host "::error file=$($_.FullName)::contains characters outside plain ASCII"; $bad++
             }
           }
-          # Every @@MARKER@@ in a template has to be filled in by the install code (SetVar), or it would end up in the user's files.
+          # Every @@MARKER@@ in a template has to be filled in by the install code, or it would end up in the user's files:
+          # with SetVar, or under its own name ('@@SECRET@@') where every line gets another value.
           $code = (Get-ChildItem installer/code -Filter *.iss | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
           foreach ($file in Get-ChildItem installer/templates -File) {
             $markers = [regex]::Matches((Get-Content $file.FullName -Raw), '@@([A-Z0-9_]+)@@') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
             foreach ($marker in $markers) {
-              if ($code -notmatch ("SetVar\('" + $marker + "'")) {
-                Write-Host "::error file=$($file.FullName)::@@$marker@@ is never filled in (no SetVar('$marker', ...) in installer/code)"; $bad++
+              if ($code -notmatch ("SetVar\('" + $marker + "'") -and $code -notmatch ("'@@" + $marker + "@@'")) {
+                Write-Host "::error file=$($file.FullName)::@@$marker@@ is never filled in (no SetVar('$marker', ...) and no '@@$marker@@' in installer/code)"; $bad++
               }
             }
           }
@@ -78,7 +80,7 @@ jobs:
           if ($hash -ne $env:INNO_SHA256) { throw "Inno Setup package has hash $hash, expected $env:INNO_SHA256" }
           Expand-Archive -Path $package -DestinationPath (Join-Path $env:RUNNER_TEMP 'innosetup')
 
-      - name: Build n8n-Installer.exe
+      - name: Build n8n-Windows-Community-Installer.exe
         shell: pwsh
         env:
           PUBLISH: ${{ inputs.publish }}
@@ -95,23 +97,23 @@ jobs:
           Write-Host "Building version $version ($numeric)"
           & (Join-Path $env:RUNNER_TEMP 'innosetup\tools\ISCC.exe') "/DAppVersion=$version" "/DAppVersionNumeric=$numeric" installer\n8n-installer.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
-          $exe = 'installer\dist\n8n-Installer.exe'
+          $exe = 'installer\dist\n8n-Windows-Community-Installer.exe'
           $sum = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-          "$sum  n8n-Installer.exe" | Set-Content -Path installer\dist\SHA256SUMS.txt -Encoding ascii
+          "$sum  n8n-Windows-Community-Installer.exe" | Set-Content -Path installer\dist\SHA256SUMS.txt -Encoding ascii
           Write-Host "SHA-256 $sum"
 
       - uses: actions/upload-artifact@v4
         with:
           name: n8n-installer
           path: |
-            installer/dist/n8n-Installer.exe
+            installer/dist/n8n-Windows-Community-Installer.exe
             installer/dist/SHA256SUMS.txt
           if-no-files-found: error
 
   # Puts the finished installer into the repository, so that it is listed next to the README. The commit is made in the
   # name of the repository owner, only when publish is ticked, and only on the branch the run was started on.
   publish:
-    name: Put n8n-Installer.exe into the repository
+    name: Put n8n-Windows-Community-Installer.exe into the repository
     if: ${{ inputs.publish }}
     needs: build
     runs-on: ubuntu-latest
@@ -125,13 +127,13 @@ jobs:
           path: dist
       - name: Commit the installer
         run: |
-          cp dist/n8n-Installer.exe n8n-Installer.exe
+          cp dist/n8n-Windows-Community-Installer.exe n8n-Windows-Community-Installer.exe
           cp dist/SHA256SUMS.txt SHA256SUMS.txt
           hash=$(cut -d' ' -f1 SHA256SUMS.txt | tr -d '\r')
           git config user.name 'kenneth-leander'
           git config user.email '190708128+kenneth-leander@users.noreply.github.com'
-          git add n8n-Installer.exe SHA256SUMS.txt
-          git commit -m "Add n8n-Installer.exe, built by GitHub Actions from this branch (SHA-256 $hash)"
+          git add n8n-Windows-Community-Installer.exe SHA256SUMS.txt
+          git commit -m "Add n8n-Windows-Community-Installer.exe, built by GitHub Actions from this branch (SHA-256 $hash)"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       # On the main branch, the published installer also becomes a GitHub release (tag v<version>), with the
@@ -145,14 +147,14 @@ jobs:
           awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then echo "No CHANGELOG section for $version" >&2; exit 1; fi
           if gh release view "v$version" > /dev/null 2>&1; then
-            gh release upload "v$version" n8n-Installer.exe SHA256SUMS.txt --clobber
+            gh release upload "v$version" n8n-Windows-Community-Installer.exe SHA256SUMS.txt --clobber
           else
-            gh release create "v$version" n8n-Installer.exe SHA256SUMS.txt --target "$(git rev-parse HEAD)" \
-              --title "n8n Windows Community Installer $version" --notes-file notes.md --latest
+            gh release create "v$version" n8n-Windows-Community-Installer.exe SHA256SUMS.txt --target "$(git rev-parse HEAD)" \
+              --title "n8n Windows Community Installer version $version" --notes-file notes.md --latest
           fi
 
   test-folder:
-    name: Test "in a folder of its own" (Windows)
+    name: Test the npm folder install (Windows)
     if: ${{ inputs.tests }}
     needs: build
     runs-on: windows-latest
@@ -174,7 +176,7 @@ jobs:
 
       - name: Install, start, update and uninstall
         shell: pwsh
-        run: ./installer/tests/Test-Install.ps1 -Installer dist\n8n-Installer.exe -Method folder -Dir "$env:RUNNER_TEMP\n8n-ci-folder"
+        run: ./installer/tests/Test-Install.ps1 -Installer dist\n8n-Windows-Community-Installer.exe -Method folder -Dir "$env:RUNNER_TEMP\n8n-ci-folder"
 
       - name: Collect logs
         if: always()
@@ -192,7 +194,7 @@ jobs:
           if-no-files-found: ignore
 
   test-global:
-    name: Test "for this user account" (Windows, Node.js 22)
+    name: Test the npm global install (Windows, Node.js v24)
     if: ${{ inputs.tests }}
     needs: build
     runs-on: windows-latest
@@ -201,7 +203,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - uses: actions/download-artifact@v4
         with:
           name: n8n-installer
@@ -219,7 +221,7 @@ jobs:
 
       - name: Install, start, update and uninstall
         shell: pwsh
-        run: ./installer/tests/Test-Install.ps1 -Installer dist\n8n-Installer.exe -Method global -Dir "$env:RUNNER_TEMP\n8n-ci-global" -Port 5689
+        run: ./installer/tests/Test-Install.ps1 -Installer dist\n8n-Windows-Community-Installer.exe -Method global -Dir "$env:RUNNER_TEMP\n8n-ci-global" -Port 5689
 
       - name: Collect logs
         if: always()
@@ -236,8 +238,8 @@ jobs:
           path: ${{ runner.temp }}/ci-logs
           if-no-files-found: ignore
 
-  test-every-way:
-    name: Test every way in test mode (Windows)
+  test-every-option:
+    name: Test every install option in test mode (Windows)
     if: ${{ inputs.tests }}
     needs: build
     runs-on: windows-latest
@@ -249,11 +251,11 @@ jobs:
           name: n8n-installer
           path: dist
 
-      # The two scripts that look at the computer, run for real under the PowerShell that comes with Windows (5.1), on a
+      # The two scripts that look at the computer, run for real under the PowerShell that comes with Windows (version 5.1), on a
       # computer that has Docker and may or may not have WSL. What the Docker script says has to agree with what Docker
       # itself answers to the same question (this is how a check that always said "stopped" under 5.1 went unnoticed),
       # and every line of the WSL script has to have the shape the installer reads.
-      - name: Helper scripts under Windows PowerShell 5.1
+      - name: Helper scripts under Windows PowerShell version 5.1
         shell: pwsh
         run: |
           $ps51 = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
@@ -287,16 +289,17 @@ jobs:
           }
 
       # The helper scripts that ask Docker and WSL what they are doing, against stand-ins for docker.exe and wsl.exe that
-      # work, complain, print nonsense, fail without a word or never answer. Run with Windows PowerShell 5.1, as on a user's PC.
+      # work, complain, print nonsense, fail without a word or never answer. Run with Windows PowerShell version 5.1, as on
+      # a user's PC.
       - name: Helper scripts against stand-ins for Docker and WSL
         shell: pwsh
         run: |
           & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File installer\tests\Test-Helpers.ps1
           if ($LASTEXITCODE -ne 0) { throw "Test-Helpers.ps1 exited with $LASTEXITCODE" }
 
-      - name: Docker, Linux (WSL2) and the rest, without installing anything
+      - name: Docker, WSL2 and the rest, without installing anything
         shell: pwsh
-        run: ./installer/tests/Test-DryRun.ps1 -Installer dist\n8n-Installer.exe
+        run: ./installer/tests/Test-DryRun.ps1 -Installer dist\n8n-Windows-Community-Installer.exe
 
   test-docker-tag:
     name: Test the Docker version lookup
@@ -309,5 +312,5 @@ jobs:
         run: |
           $out = @(& ./installer/scripts/docker-tag.ps1)
           $out | ForEach-Object { Write-Host $_ }
-          if (-not ($out | Where-Object { $_ -match '^v2=2\.\d+\.\d+$' })) { throw 'no 2.x.y version was found' }
-          if (-not ($out | Where-Object { $_ -match '^v3=\S+$' })) { throw 'no 3.x version was found' }
+          if (-not ($out | Where-Object { $_ -match '^v2=2\.\d+\.\d+$' })) { throw 'no version of n8n v2 was found' }
+          if (-not ($out | Where-Object { $_ -match '^v3=\S+$' })) { throw 'no version of n8n v3 was found' }

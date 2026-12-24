@@ -1,0 +1,141 @@
+# n8n with Docker Compose. Created by the n8n Windows Community Installer (unofficial).
+# The settings are stored in .env in this folder. Updates replace this file unless it was
+# modified. To add volumes, ports or containers, create compose.override.yml in this folder.
+# Docker Compose merges both files, and updates do not change compose.override.yml:
+# https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/
+
+services:
+  n8n:
+    image: docker.io/n8nio/n8n:${N8N_VERSION}
+    container_name: ${CONTAINER_NAME}
+    restart: unless-stopped
+    # n8n waits up to 30 seconds for running workflows before it exits.
+    stop_grace_period: 40s
+    ports:
+      - "${HOST_IP}:${HOST_PORT}:${N8N_PORT:-5678}"
+    env_file: .env
+    environment:
+      N8N_RUNNERS_MODE: external
+      N8N_RUNNERS_BROKER_LISTEN_ADDRESS: 0.0.0.0
+      N8N_VERSION_NOTIFICATIONS_INFO_URL: ${N8N_VERSION_NOTIFICATIONS_INFO_URL:-@@UPDATE_URL@@}
+    volumes:
+      # Workflows, credentials, executions and settings.
+      - n8n_data:/home/node/.n8n
+      # The folder "n8n files" (Start menu).
+      - ./local-files:/home/node/.n8n-files
+
+  # Task runner for JavaScript and Python in Code nodes.
+  runners:
+    image: ghcr.io/n8n-io/runners:${N8N_VERSION}
+    restart: unless-stopped
+    stop_grace_period: 40s
+    environment:
+      N8N_RUNNERS_TASK_BROKER_URI: http://n8n:${N8N_RUNNERS_BROKER_PORT:-5679}
+      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN}
+      GENERIC_TIMEZONE:
+      TZ:
+      N8N_RUNNERS_TASK_TIMEOUT:
+      N8N_RUNNERS_MAX_CONCURRENCY:
+      NODE_FUNCTION_ALLOW_BUILTIN: ${NODE_FUNCTION_ALLOW_BUILTIN:-crypto}
+      NODE_FUNCTION_ALLOW_EXTERNAL: ${NODE_FUNCTION_ALLOW_EXTERNAL:-moment}
+      N8N_RUNNERS_STDLIB_ALLOW: ${N8N_RUNNERS_STDLIB_ALLOW:-}
+      N8N_RUNNERS_EXTERNAL_ALLOW: ${N8N_RUNNERS_EXTERNAL_ALLOW:-}
+    volumes:
+      - ./n8n-task-runners.json:/etc/n8n-task-runners.json:ro
+
+  # n8n Assistant sandbox: the four services below. Enabled by COMPOSE_PROFILES=sandbox
+  # in .env. Security note from the n8n documentation: "That's weak isolation: code that
+  # escapes the sandbox reaches the host. Run this setup on a dedicated host or VM with
+  # nothing else on it."
+  # https://docs.n8n.io/deploy/host-n8n/install-options/install-using-docker-compose
+  sandbox-certs:
+    image: ghcr.io/n8n-io/n8n-sandbox-service-api:${N8N_SANDBOX_VERSION:-stable}
+    profiles: [sandbox]
+    user: "0:0"
+    entrypoint: ["sh", "-c"]
+    command:
+      - >
+        bootstrap-mtls.sh --out-dir /tls --api-san sandbox-api
+        --control-san-prefix sandbox-runner --world-readable &&
+        chown -R sandbox-api:sandbox-api /tls/api && chmod -R a+rX /tls
+    environment:
+      NUM_RUNNERS: "1"
+    volumes:
+      - sandbox-tls:/tls
+
+  sandbox-api:
+    image: ghcr.io/n8n-io/n8n-sandbox-service-api:${N8N_SANDBOX_VERSION:-stable}
+    profiles: [sandbox]
+    restart: unless-stopped
+    depends_on:
+      sandbox-certs:
+        condition: service_completed_successfully
+    environment:
+      SANDBOX_API_KEYS: ${N8N_SANDBOX_SERVICE_API_KEY:-}
+      SANDBOX_API_RUNNER_REGISTRATION_TOKEN: ${SANDBOX_RUNNER_REGISTRATION_TOKEN:-}
+      SANDBOX_API_RUNNER_API_KEY: ${SANDBOX_RUNNER_API_KEYS:-}
+      SANDBOX_API_GRPC_TLS_CERT_FILE: /tls/api/grpc-server.crt
+      SANDBOX_API_GRPC_TLS_KEY_FILE: /tls/api/grpc-server.key
+      SANDBOX_API_GRPC_TLS_CLIENT_CA_FILE: /tls/api/ca.crt
+      SANDBOX_API_RUNNER_CONTROL_GRPC_TLS_CA_FILE: /tls/api/ca.crt
+      SANDBOX_API_RUNNER_CONTROL_GRPC_TLS_CERT_FILE: /tls/api/control-grpc-api-client.crt
+      SANDBOX_API_RUNNER_CONTROL_GRPC_TLS_KEY_FILE: /tls/api/control-grpc-api-client.key
+      SANDBOX_API_RUNNER_CONTROL_GRPC_TLS_SERVER_NAME: sandbox-runner-1
+      SANDBOX_API_VOLUME_STORE: local
+      SANDBOX_API_VOLUME_LOCAL_LISTEN_ADDR: ":8443"
+      SANDBOX_API_VOLUME_LOCAL_URL: https://sandbox-api:8443
+    volumes:
+      - sandbox-tls:/tls:ro
+      - sandbox-api-data:/var/lib/n8n-sandbox-api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  sandbox-runner-1:
+    image: ghcr.io/n8n-io/n8n-sandbox-service-runner-dind:${N8N_SANDBOX_VERSION:-stable}
+    profiles: [sandbox]
+    restart: unless-stopped
+    privileged: true
+    depends_on:
+      sandbox-api:
+        # The runner retries until the API is available.
+        condition: service_started
+    environment:
+      SANDBOX_RUNNER_API_KEYS: ${SANDBOX_RUNNER_API_KEYS:-}
+      SANDBOX_RUNNER_REGISTRATION_TOKEN: ${SANDBOX_RUNNER_REGISTRATION_TOKEN:-}
+      SANDBOX_RUNNER_API_GRPC_ADDR: sandbox-api:9090
+      SANDBOX_RUNNER_HTTP_BASE_URL: https://sandbox-runner-1:8080
+      SANDBOX_RUNNER_CONTROL_GRPC_LISTEN_ADDR: ":9091"
+      SANDBOX_RUNNER_CONTROL_GRPC_ADVERTISE_ADDR: sandbox-runner-1:9091
+      SANDBOX_RUNNER_ID: runner-1
+      SANDBOX_RUNNER_DOCKER_SANDBOX_IMAGE: ghcr.io/n8n-io/n8n-sandbox-service-sandbox:${N8N_SANDBOX_VERSION:-stable}
+      SANDBOX_RUNNER_REGISTRATION_GRPC_CA_FILE: /tls/runner/ca.crt
+      SANDBOX_RUNNER_REGISTRATION_GRPC_CERT_FILE: /tls/runner/grpc-client.crt
+      SANDBOX_RUNNER_REGISTRATION_GRPC_KEY_FILE: /tls/runner/grpc-client.key
+      SANDBOX_RUNNER_REGISTRATION_GRPC_SERVER_NAME: sandbox-api
+      SANDBOX_RUNNER_CONTROL_GRPC_TLS_CERT_FILE: /tls/runner/control-grpc-server.crt
+      SANDBOX_RUNNER_CONTROL_GRPC_TLS_KEY_FILE: /tls/runner/control-grpc-server.key
+      SANDBOX_RUNNER_CONTROL_GRPC_TLS_CLIENT_CA_FILE: /tls/runner/ca.crt
+      SANDBOX_RUNNER_VOLUME_CACHE_MAX_BYTES: "2147483648"
+    volumes:
+      - sandbox-tls:/tls:ro
+
+  # Web search for the n8n Assistant.
+  sandbox-searxng:
+    image: ghcr.io/searxng/searxng:latest
+    profiles: [sandbox]
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-}
+    volumes:
+      - ./searxng-settings.yml:/etc/searxng/settings.yml:ro
+
+volumes:
+  n8n_data:
+    external: true
+    name: ${DATA_VOLUME}
+  sandbox-tls:
+  sandbox-api-data:
