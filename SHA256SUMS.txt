@@ -1,1 +1,1 @@
-63887cddfdb84b1afd7280680a1c6d631d25af2503e36735c239c6b4e6b2f109  n8n-Installer.exe
+70481ef0f827cd829aa4de5a1788c524e3e886c50f92cb472b5a5a28d5e6f1e1  n8n-Windows-Community-Installer.exe
