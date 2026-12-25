@@ -1,8 +1,7 @@
 <div align="center">
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/holidays-dark.svg"><img src="docs/images/holidays-light.svg" width="440" alt="Happy holidays"></picture><br>
-Here's my little Christmas gift for the n8n&nbsp;community.<br>
-– [kenneth-leander](https://github.com/kenneth-leander)
+Here's my Christmas update for the n8n&nbsp;community.<br>
 
 # n8n Windows Community Installer
 
